@@ -1,0 +1,206 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Sản Phẩm - API Integration</title>
+    <style>
+        /* CSS TÍCH HỢP */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+
+        .wrapper {
+            max-width: 1200px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        th {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        /* YÊU CẦU: Zebra Stripes (Dòng lẻ trắng, dòng chẵn đen) */
+        tbody tr:nth-child(odd) {
+            background-color: #ffffff;
+            color: #000;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .img-prod {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #eee;
+        }
+
+        /* YÊU CẦU: Hover hiện Description */
+        .desc-box {
+            display: none;
+            font-size: 13px;
+            margin-top: 8px;
+            line-height: 1.4;
+            border-top: 1px dashed #666;
+            padding-top: 5px;
+        }
+
+        tr:hover .desc-box {
+            display: block;
+        }
+
+        /* Đảm bảo chữ mô tả dễ đọc trên nền đen */
+        tbody tr:nth-child(even) .desc-box {
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <h1>Dashboard Sản Phẩm</h1>
+        <div class="toolbar">
+            <input type="text" id="inpSearch" placeholder="🔍 Tìm tên sản phẩm..." oninput="filterData()">
+            <select id="selLimit" onchange="renderTable()">
+                <option value="5">Hiện 5 mục</option>
+                <option value="10">Hiện 10 mục</option>
+                <option value="20" selected>Hiện 20 mục</option>
+            </select>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th onclick="sortData('title')">Tên sản phẩm ↕</th>
+                    <th onclick="sortData('price')">Giá ↕</th>
+                    <th>Mô tả (Rê chuột)</th>
+                </tr>
+            </thead>
+            <tbody id="mainTable">
+                <tr><td colspan="4" style="text-align:center">Đang tải dữ liệu...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        /* JS TÍCH HỢP */
+        let allData = [];
+        let filteredData = [];
+        let isAsc = true;
+        const apiUrl = "https://api.escuelajs.co/api/v1/products";
+
+        // Hàm gọi API trực tiếp
+        async function loadApi() {
+            try {
+                const response = await fetch(apiUrl);
+                allData = await response.json();
+                filteredData = [...allData];
+                renderTable();
+            } catch (error) {
+                document.getElementById('mainTable').innerHTML = '<tr><td colspan="4">Lỗi tải dữ liệu API</td></tr>';
+            }
+        }
+
+        // Hàm hiển thị dữ liệu
+        function renderTable() {
+            const tbody = document.getElementById('mainTable');
+            const limit = parseInt(document.getElementById('selLimit').value);
+            tbody.innerHTML = '';
+
+            const items = filteredData.slice(0, limit);
+
+            items.forEach(item => {
+                // Lấy ảnh đầu tiên, nếu lỗi thì dùng ảnh placeholder
+                const imgUrl = (item.images && item.images.length > 0) ? item.images[0] : 'https://via.placeholder.com/60';
+
+                const row = `
+                    <tr>
+                        <td><img src="${imgUrl}" class="img-prod" onerror="this.src='https://via.placeholder.com/60'"></td>
+                        <td><strong>${item.title}</strong></td>
+                        <td>$${item.price}</td>
+                        <td>
+                            <small style="opacity: 0.6; font-style: italic;">(Rê chuột xem mô tả)</small>
+                            <div class="desc-box">${item.description}</div>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Tìm kiếm theo tên
+        function filterData() {
+            const key = document.getElementById('inpSearch').value.toLowerCase();
+            filteredData = allData.filter(p => p.title.toLowerCase().includes(key));
+            renderTable();
+        }
+
+        // Sắp xếp theo tên hoặc giá
+        function sortData(field) {
+            filteredData.sort((a, b) => {
+                let v1 = a[field];
+                let v2 = b[field];
+                if (typeof v1 === 'string') {
+                    return isAsc ? v1.localeCompare(v2) : v2.localeCompare(v1);
+                }
+                return isAsc ? v1 - v2 : v2 - v1;
+            });
+            isAsc = !isAsc;
+            renderTable();
+        }
+
+        // Khởi chạy khi load trang
+        loadApi();
+    </script>
+
+</body>
+</html>

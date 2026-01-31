@@ -1,0 +1,38 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Sản Phẩm</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Dashboard Sản Phẩm</h1>
+
+        <div class="toolbar">
+            <input type="text" id="txtSearch" placeholder="Tìm tên sản phẩm..." oninput="handleSearch()">
+
+            <select id="selLimit" onchange="handleLimit()">
+                <option value="5">5 mỗi trang</option>
+                <option value="10">10 mỗi trang</option>
+                <option value="20" selected>20 mỗi trang</option>
+            </select>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Hình ảnh</th>
+                    <th onclick="handleSort('title')">Tên sản phẩm <span id="sortTitle">↕</span></th>
+                    <th onclick="handleSort('price')">Giá <span id="sortPrice">↕</span></th>
+                    <th>Mô tả (Rê chuột để xem)</th>
+                </tr>
+            </thead>
+            <tbody id="content">
+            </tbody>
+        </table>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
